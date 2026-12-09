@@ -1,0 +1,39 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="FaceLedger, an offline and opt-in attendance demonstration.">
+    <title>{% block title %}Dashboard{% endblock %} · FaceLedger</title>
+    <link rel="stylesheet" href="{% static 'faceledger/style.css' %}">
+    <script src="{% static 'faceledger/camera.js' %}" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="topbar">
+    <div class="wrap nav">
+        <a class="brand" href="{% url 'dashboard' %}"><span class="mark" aria-hidden="true">▧</span> FaceLedger<span class="brand-dot">.</span></a>
+        <div class="nav-actions">
+            <span class="offline"><i></i> Local workspace</span>
+            {% if user.is_authenticated %}
+                <span class="nav-name">{{ user.username }}</span>
+                <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="button button-quiet button-sm">Sign out</button></form>
+            {% endif %}
+        </div>
+    </div>
+</header>
+<main id="main" class="wrap">
+    {% if messages %}
+      <div class="notices" aria-live="polite">
+      {% for message in messages %}<p class="notice {{ message.tags }}">{{ message }}</p>{% endfor %}
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+</main>
+<footer class="wrap footer">
+    <span><strong>FaceLedger.</strong> An offline attendance demo.</span>
+    <span>Opt in to face check-in or use manual check-in.</span>
+</footer>
+</body>
+</html>

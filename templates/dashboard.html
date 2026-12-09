@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block title %}Attendance overview{% endblock %}
+{% block content %}
+<section class="hero" aria-labelledby="dashboard-title">
+    <div class="hero-content">
+        <p class="eyebrow"><span class="segment-dot"></span> ATTENDANCE OVERVIEW</p>
+        <h1 id="dashboard-title">Make today count.</h1>
+        <p>Welcome, {{ user.first_name|default:user.username }}. Check in on your terms. Use the local face check or record your attendance manually.</p>
+        <div class="hero-actions">
+            {% if checked %}
+                <span class="state state-success"><span aria-hidden="true">✓</span> Checked in today</span>
+            {% else %}
+                <form method="post" action="{% url 'manual_checkin' %}">{% csrf_token %}<button class="button button-primary">Check in manually <span aria-hidden="true">↗</span></button></form>
+            {% endif %}
+            <a href="#face-control" class="button button-quiet">Face check options</a>
+        </div>
+    </div>
+    {% include 'scanner-art.html' %}
+</section>
+<section class="stats" aria-label="Attendance summary">
+    <div class="card stat"><span class="stat-icon" aria-hidden="true">◷</span><div><p>Today</p><strong>{{ today|date:"D, d M" }}</strong></div></div>
+    <div class="card stat"><span class="stat-icon" aria-hidden="true">✓</span><div><p>Attendance status</p><strong>{% if checked %}Recorded{% else %}Not yet recorded{% endif %}</strong></div></div>
+    <div class="card stat"><span class="stat-icon" aria-hidden="true">⌗</span><div><p>Days logged this week</p><strong>{{ recent_count }} / 7</strong></div></div>
+</section>
+<div class="dashboard-grid">
+    <section class="card block" id="face-control" aria-labelledby="face-title">
+        <div class="block-head"><div><p class="eyebrow">OPT-IN VERIFICATION</p><h2 id="face-title">Face self-check</h2></div>
+            {% if enrolled %}<span class="state state-success">Enrolled</span>{% else %}<span class="state state-neutral">Not enrolled</span>{% endif %}
+        </div>
+        {% if enrolled and checked %}
+            <p class="muted">You've already checked in today. Your face template isn't needed again until your next check-in.</p>
+        {% else %}
+            <p class="muted">{% if enrolled %}Take a clear photo of your own face to compare it with your enrolled template.{% else %}Manual check-in works without a camera. If you prefer face check-in, you can enroll your own face here.{% endif %}</p>
+            <form method="post" enctype="multipart/form-data" class="stack capture" action="{% if enrolled %}{% url 'face_checkin' %}{% else %}{% url 'enroll' %}{% endif %}" data-camera>
+                {% csrf_token %}
+                <div class="camera-stage" data-stage hidden><video data-video autoplay muted playsinline></video><canvas data-canvas hidden></canvas></div>
+                <div class="capture-actions" hidden data-camera-controls>
+                    <button type="button" class="button button-quiet button-sm" data-start>Start camera</button>
+                    <button type="button" class="button button-primary button-sm" data-snapshot disabled>Use snapshot</button>
+                    <button type="button" class="button button-quiet button-sm" data-stop hidden>Stop camera</button>
+                </div>
+                <p data-camera-status class="field-hint" role="status" hidden></p>
+                <div class="field">
+                    <label for="portrait">Portrait file <span class="hint-inline">JPEG or PNG · up to 2 MB</span></label>
+                    <input required id="portrait" name="photo" type="file" accept="image/jpeg,image/png" data-photo>
+                </div>
+                {% if not enrolled %}
+                <label class="consent"><input required type="checkbox" name="consent" value="yes"><span>I choose to enroll my own face. I understand an encrypted face template will be stored locally until I remove it. The original photo is not saved.</span></label>
+                {% endif %}
+                <button class="button button-primary">{% if enrolled %}Verify and check in{% else %}Enroll my face{% endif %} <span aria-hidden="true">↗</span></button>
+            </form>
+        {% endif %}
+        {% if enrolled %}
+        <form class="revoke" method="post" action="{% url 'revoke' %}">{% csrf_token %}<button class="text-button">Remove my face template</button></form>
+        {% endif %}
+        <p class="privacy-note"><span aria-hidden="true">◈</span> Only your own enrolled template is checked. No face search or remote camera access.</p>
+    </section>
+    <section class="card block history" aria-labelledby="history-title">
+        <p class="eyebrow">YOUR RECORDS</p>
+        <h2 id="history-title">Attendance history</h2>
+        <ul class="week" aria-label="This week's attendance by weekday">
+            {% for day in week_days %}<li class="{% if day.present %}is-present{% endif %}{% if day.today %} is-today{% endif %}" {% if day.today %}aria-current="date"{% endif %}><span>{{ day.date|date:"D" }}</span><strong>{{ day.date|date:"d" }}</strong><span class="sr-only">{% if day.present %}Recorded{% else %}Not recorded{% endif %}</span></li>{% endfor %}
+        </ul>
+        {% if history %}
+            <ul class="history-list">
+            {% for entry in history %}
+                <li><span class="history-icon" aria-hidden="true">✓</span><div><strong>{{ entry.day|date:"D, d M Y" }}</strong><small>{{ entry.get_method_display }}</small></div><time datetime="{{ entry.recorded_on|date:'c' }}">{{ entry.recorded_on|time:"H:i" }}</time></li>
+            {% endfor %}
+            </ul>
+        {% else %}
+            <div class="empty"><span aria-hidden="true">⌗</span><strong>No check-ins yet</strong><p>Record your first check-in to start your attendance history.</p></div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

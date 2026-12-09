@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Photo too large{% endblock %}
+{% block content %}
+<section class="card block">
+    <p class="eyebrow">PHOTO NOT SAVED</p>
+    <h1>Choose a smaller photo.</h1>
+    <p class="muted">JPEG and PNG portraits up to 2 MB are supported. You can also check in manually.</p>
+    <a class="button button-primary" href="{% url 'dashboard' %}">Back to check-in</a>
+</section>
+{% endblock %}
